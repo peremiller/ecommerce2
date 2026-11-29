@@ -195,3 +195,31 @@ test("checkout preserves malformed order history rather than replacing it", () =
   assert.equal(store.read("b20shop.orders"), "{broken");
   assert.equal(store.writes, 0);
 });
+
+
+test("invalid serialized shapes cannot overwrite existing records", () => {
+  for (const [key, prior, invalid] of [
+    ["b20shop.cart", '[{"id":7,"quantity":1}]', Array(1)],
+    ["b20shop.saved", "[7]", [Infinity]],
+    ["b20shop.orders", '[{"id":"old"}]', [null]],
+    ["b20shop.account", '{"username":"demo"}', []],
+  ]) {
+    const store = storage({[key]: prior});
+    assert.equal(writeStoredValue(key, invalid, store), false, key);
+    assert.equal(store.read(key), prior);
+    assert.equal(store.writes, 0);
+  }
+});
+
+test("valid serialized records preserve legacy properties and account null", () => {
+  for (const [key, value] of [
+    ["b20shop.cart", [{id:7, quantity:2, legacy:true}]],
+    ["b20shop.saved", [7]],
+    ["b20shop.orders", [{id:"old", legacy:true}]],
+    ["b20shop.account", null],
+  ]) {
+    const store = storage();
+    assert.equal(writeStoredValue(key, value, store), true, key);
+    assert.deepEqual(readStoredValue(key, null, store), {value, blocked:false});
+  }
+});
