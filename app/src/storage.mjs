@@ -36,6 +36,9 @@ export function writeStoredValue(key, value, storage) {
     if (typeof serialized !== "string") return false;
     // Validate the serialized representation before touching existing records.
     validateStoredValue(key, JSON.parse(serialized));
+    // Preserve records that became unreadable after the caller hydrated its state.
+    const existing = store.getItem(key);
+    if (existing !== null) validateStoredValue(key, JSON.parse(existing));
     store.setItem(key, serialized);
     // A storage shim may silently discard writes without throwing. Verify persistence.
     return store.getItem(key) === serialized;
