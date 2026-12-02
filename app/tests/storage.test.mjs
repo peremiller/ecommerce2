@@ -223,3 +223,17 @@ test("valid serialized records preserve legacy properties and account null", () 
     assert.deepEqual(readStoredValue(key, null, store), {value, blocked:false});
   }
 });
+
+test("records corrupted after hydration remain intact on later save", () => {
+  for (const [key, prior, next] of [
+    ["b20shop.cart", "{broken", [{id:7,quantity:1}]],
+    ["b20shop.cart", "{}", [{id:7,quantity:1}]],
+    ["b20shop.orders", "[null]", [{id:"new"}]],
+    ["b20shop.account", "[]", null],
+  ]) {
+    const store = storage({[key]: prior});
+    assert.equal(writeStoredValue(key, next, store), false, key);
+    assert.equal(store.read(key), prior);
+    assert.equal(store.writes, 0);
+  }
+});
