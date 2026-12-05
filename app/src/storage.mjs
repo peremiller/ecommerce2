@@ -54,6 +54,8 @@ export function persistDemoOrder(orders, order, storage) {
   // Reject a stale checkout snapshot rather than erasing orders written by another tab.
   const current = readStoredValue("b20shop.orders", [], storage);
   if (current.blocked || JSON.stringify(current.value) !== JSON.stringify(orders)) return null;
+  // Reject repeated IDs without altering existing demo orders or the cart.
+  if (orders.some((existing) => existing.id === order.id)) return null;
   const nextOrders = [order, ...orders];
   return writeStoredValue("b20shop.orders", nextOrders, storage) ? nextOrders : null;
 }
