@@ -237,3 +237,15 @@ test("records corrupted after hydration remain intact on later save", () => {
     assert.equal(store.writes, 0);
   }
 });
+
+
+test("checkout rejects a duplicate demo order ID without altering saved data", () => {
+  const old = {id:"B20-123", items:[], legacy:true};
+  const cart = '[{"id":7,"quantity":1}]';
+  const history = JSON.stringify([old]);
+  const store = storage({"b20shop.orders":history, "b20shop.cart":cart});
+  assert.equal(persistDemoOrder([old], {id:"B20-123", items:[{id:7,quantity:1}]}, store), null);
+  assert.equal(store.read("b20shop.orders"), history);
+  assert.equal(store.read("b20shop.cart"), cart);
+  assert.equal(store.writes, 0);
+});
